@@ -7,6 +7,8 @@ import xml.dom.minidom
 import re
 from dotenv import load_dotenv
 from hashlib import sha256
+import shutil
+from pathlib import Path
 
 load_dotenv()
 
@@ -107,11 +109,25 @@ for bundle in bundles:
                 game_node = ET.SubElement(gamelist.getroot(), "game")
                 create_or_update_node(game_node, "path", f"./{id}.sh")
 
-            create_or_update_node(game_node, "title", manifest["title"])
+            create_or_update_node(game_node, "name", manifest["title"])
 
             project_path = os.path.join(PORTS_FOLDER, ".data", id)
 
-            os.makedirs(project_path, exist_ok=True)
+            print(f"[{id}] Cleaning project directory")
+
+            if os.path.exists(project_path):
+                for file_name in os.listdir(project_path):
+                    path = Path(os.path.join(project_path, file_name))
+
+                    if path.is_file():
+                        path.unlink()
+                    else:
+                        if file_name == ".venv":
+                            continue
+
+                        shutil.rmtree(path)
+            else:
+                os.makedirs(project_path, exist_ok=True)
 
             print(f"[{id}] Extracting bundle")
 
@@ -126,7 +142,7 @@ for bundle in bundles:
             if not os.path.exists(venv_path):
                 subprocess.run(["python", "-m", "venv", ".venv"], cwd=project_path)
 
-            subprocess.run(f"source .venv/bin/activate && pip install -r requirements.txt", cwd=project_path, shell=True)
+            subprocess.run(f". .venv/bin/activate && pip install -r requirements.txt", cwd=project_path, shell=True)
 
             print(f"[{id}] Installed dependencies")
 
