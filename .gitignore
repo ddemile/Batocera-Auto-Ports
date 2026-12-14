@@ -1,0 +1,5 @@
+.venv/
+bundles/
+ports/
+project/
+.env
