@@ -135,16 +135,21 @@ for bundle in bundles:
 
             print(f"[{id}] Finished bundle extraction")
 
-            print(f"[{id}] Reading and installing dependencies")
-
             venv_path = os.path.join(project_path, ".venv")
 
             if not os.path.exists(venv_path):
+                print(f"[{id}] Creating virtual environment")
                 subprocess.run(["python", "-m", "venv", ".venv"], cwd=project_path)
+                print(f"[{id}] Finished virtual environment creation")
 
-            subprocess.run(f". .venv/bin/activate && pip install -r requirements.txt", cwd=project_path, shell=True)
+            print(f"[{id}] Reading and installing dependencies")
 
-            print(f"[{id}] Installed dependencies")
+            process = subprocess.run(f". .venv/bin/activate && pip install -r requirements.txt", cwd=project_path, shell=True)
+
+            if process.returncode == 0:
+                print(f"[{id}] Installed dependencies")
+            else:
+                print(f"[{id}] Failed to install dependencies")
 
             original_dir = os.getcwd()
 
@@ -165,16 +170,33 @@ for bundle in bundles:
 
                     create_or_update_node(game_node, "image", f"./images/{id}.png")
 
-            entry_point = manifest["entryPoint"]
-
             print(f"[{id}] Creating launch script")
 
             launch_script = create_launch_script(manifest)
 
             with open(os.path.join(PORTS_FOLDER, f"{id}.sh"), "w+") as launch_file:
                 launch_file.write(launch_script)
+
+            if not "mappings" in manifest:
+                manifest["mappings"] = {}
             
-        except KeyError:
+            mappings = manifest["mappings"]
+            
+            if not "actions_player1" in mappings:
+                mappings["actions_player1"] = []
+
+            mappings["actions_player1"].insert(0, {
+                "trigger": "start",
+                "type": "key",
+                "target": "KEY_ESC",
+                "description": "START sends ESC"
+            })
+
+            with open(os.path.join(PORTS_FOLDER, f"{id}.sh.keys"), "w+") as keys_file:
+                keys_file.write(dumps(mappings))
+
+        except KeyError as e:
+            print(e)
             print(f"Failed to read Batocera config file for {bundle_path}")
 
     gamelist.write(gamelist_path)
